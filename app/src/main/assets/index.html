@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Polyglot 3D • @_s33h1</title>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <style>
+    :root {
+      --bg: #070b16; --panel: #101930; --card: #162240;
+      --border: rgba(255,255,255,0.13); --accent: #38bdf8;
+      --ok: #22c55e; --err: #ef4444; --warn: #f59e0b; --text: #f8fafc; --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: radial-gradient(circle at top, #1b2d5b, var(--bg) 62%);
+      color: var(--text); font-family: system-ui, -apple-system, sans-serif;
+      min-height: 100dvh; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+    }
+    header {
+      display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center;
+      background: rgba(16,25,48,0.92); border: 1px solid var(--border); padding: 10px 14px; border-radius: 18px;
+    }
+    .brand { font-weight: 900; font-size: 15px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .user-badge {
+      background: rgba(56,189,248,0.16); border: 1px solid rgba(56,189,248,0.45);
+      color: #7dd3fc; padding: 3px 10px; border-radius: 999px; font-size: 12px; direction: ltr;
+    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    button, select, input, textarea {
+      background: rgba(255,255,255,0.08); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; padding: 8px 12px; font-size: 13px; font-weight: 700; outline: none;
+    }
+    button { cursor: pointer; }
+    button.active, button.primary { background: linear-gradient(135deg,#0284c7,#38bdf8); color: #04121f; border: none; }
+    .grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; flex: 1; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .panel {
+      background: rgba(16,25,48,0.92); border: 1px solid var(--border); border-radius: 20px;
+      padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .view { display: none; flex-direction: column; gap: 10px; }
+    .view.active { display: flex; }
+    #scene3d { width: 100%; height: 260px; border-radius: 16px; overflow: hidden; border: 1px solid var(--border); background: #050811; touch-action: none; }
+    .courses { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+    .course { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 4px; cursor: pointer; }
+    .course.done { border-color: var(--ok); }
+    .bar { height: 8px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; }
+    .bar > i { display: block; height: 100%; background: linear-gradient(90deg,#22c55e,#38bdf8); width: 0%; }
+    .qa-box { background: rgba(2,6,23,0.55); border: 1px solid var(--border); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .prompt { font-size: 20px; font-weight: 900; color: #7dd3fc; }
+    .opts { display: grid; grid-template-columns: repeat(2, minmax(120px, 1fr)); gap: 8px; }
+    .opt { text-align: center; padding: 11px; border-radius: 14px; background: rgba(255,255,255,0.06); border: 1px solid var(--border); }
+    .opt.ok { border-color: var(--ok); background: rgba(34,197,94,0.22); }
+    .opt.no { border-color: var(--err); background: rgba(239,68,68,0.22); }
+    .status { padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,0.06); font-weight: 700; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .kpi { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+    textarea { width: 100%; min-height: 84px; resize: vertical; }
+    .timer { font-size: 24px; font-weight: 900; color: var(--warn); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>🌍 Polyglot 3D</span>
+      <span class="user-badge">@_s33h1</span>
+    </div>
+    <div class="tabs">
+      <button class="active" data-tab="langs">🌐 اللغات</button>
+      <button data-tab="qa">🧠 IQ لانهائي</button>
+      <button data-tab="teach">📚 درّسني</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="row" style="justify-content:space-between;">
+        <div class="kpi">
+          <span>IQ: <strong id="iqVal">100</strong></span>
+          <span>نقاط: <strong id="scoreVal">0</strong></span>
+          <span>إنجاز اللغة: <strong id="langPct">0%</strong></span>
+        </div>
+        <select id="ageSelect">
+          <option value="3-6">3–6</option>
+          <option value="7-10" selected>7–10</option>
+          <option value="11-13">11–13</option>
+        </select>
+      </div>
+
+      <div id="scene3d"></div>
+
+      <div class="row">
+        <button class="primary" id="btnSpeakCurrent">🔊 نطق</button>
+        <button id="btnSlowCurrent">🐢 بطيء</button>
+        <button id="btnSpin3D">🔄 مجسم 3D</button>
+      </div>
+
+      <div id="tab-langs" class="view active">
+        <div class="row">
+          <select id="langSelect">
+            <option value="en-US">🇺🇸 الإنكليزية</option>
+            <option value="ar-SA">🇮🇶 العربية</option>
+            <option value="es-ES">🇪🇸 الإسبانية</option>
+            <option value="de-DE">🇩🇪 الألمانية</option>
+            <option value="ja-JP">🇯🇵 اليابانية</option>
+            <option value="nl-NL">🇳🇱 الهولندية</option>
+            <option value="fr-FR">🇫🇷 الفرنسية</option>
+            <option value="tr-TR">🇹🇷 التركية</option>
+            <option value="ko-KR">🇰🇷 الكورية</option>
+            <option value="zh-CN">🇨🇳 الصينية</option>
+          </select>
+        </div>
+        <div class="bar"><i id="langBar"></i></div>
+        <div class="courses" id="coursesGrid"></div>
+      </div>
+
+      <div id="tab-qa" class="view">
+        <div class="qa-box">
+          <div class="prompt" id="qaPrompt">...</div>
+          <div style="font-size:13px;color:var(--muted);" id="qaSub">...</div>
+          <div class="opts" id="qaOpts"></div>
+        </div>
+        <div class="row">
+          <button class="primary" id="btnNextQA">سؤال جديد ∞</button>
+          <button id="btnSpeakQA">🔊 اسمع السؤال</button>
+        </div>
+      </div>
+
+      <div id="tab-teach" class="view">
+        <div class="row">
+          <input id="topicName" placeholder="اسم الموضوع (منهج عراقي ابتدائي)" style="flex:1;" />
+          <label class="opt" style="padding:8px 12px;cursor:pointer;">
+            📷 صورة
+            <input type="file" id="topicImg" accept="image/*" style="display:none;" />
+          </label>
+        </div>
+        <textarea id="topicText" placeholder="اكتب أو الصق نص الموضوع هنا..."></textarea>
+
+        <div class="qa-box">
+          <div style="font-weight:900;">تقره الموضوع كامل لو شوي منه؟</div>
+          <div class="row">
+            <button class="primary" id="btnScopeFull">📖 كامل</button>
+            <button id="btnScopePart">✂️ شوي منه</button>
+          </div>
+          <div id="lastWordArea" style="display:none;" class="row">
+            <input id="lastWordInput" placeholder="حدد آخر كلمة للسطر اللي تدرسها" style="flex:1;" />
+            <button class="primary" id="btnConfirmWord">تأكيد</button>
+          </div>
+        </div>
+
+        <div class="qa-box" id="lessonBox" style="display:none;">
+          <div id="lessonContent" style="line-height:1.8;"></div>
+          <div class="row">
+            <button id="btnSpeakLesson">🔊 اسمع</button>
+            <button class="primary" id="btnStartQuiz">🎤 اختبار دقيقة</button>
+          </div>
+        </div>
+
+        <div class="qa-box" id="quizBox" style="display:none;">
+          <div class="row" style="justify-content:space-between;">
+            <span>تسميع بالمايك:</span>
+            <span class="timer" id="timerVal">60s</span>
+          </div>
+          <div class="row">
+            <button class="primary" id="btnMicTest">🎙️ افتح المايك</button>
+            <button id="btnStopTest">إيقاف</button>
+          </div>
+          <div id="heardText" style="font-size:13px;color:var(--muted);">لم يُسجّل صوت بعد.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="qa-box">
+        <div class="prompt" id="cardWord">Red / أحمر</div>
+        <div id="cardMeaning" style="color:var(--muted);">كورس 1 من 10</div>
+      </div>
+      <div class="status" id="statusBox">ملف @_s33h1 جاهز ويُحفظ محلياً.</div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "polyglot_s33h1_state_v1";
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"iq":100,"score":0,"progress":{}}');
+    let iq = state.iq || 100, score = state.score || 0;
+    const progress = {};
+    Object.entries(state.progress || {}).forEach(([k, v]) => progress[k] = new Set(v));
+
+    function saveState() {
+      const ser = {};
+      Object.entries(progress).forEach(([k, s]) => ser[k] = Array.from(s));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ iq, score, progress: ser }));
+      document.getElementById("iqVal").textContent = iq;
+      document.getElementById("scoreVal").textContent = score;
+    }
+
+    const container = document.getElementById("scene3d");
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(container.clientWidth || 380, container.clientHeight || 260);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    container.appendChild(renderer.domElement);
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, (container.clientWidth || 380) / (container.clientHeight || 260), 0.1, 100);
+    camera.position.z = 5.2;
+    scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+    const dl = new THREE.DirectionalLight(0x38bdf8, 1.4); dl.position.set(4,5,5); scene.add(dl);
+    const geos = [new THREE.TorusKnotGeometry(1,0.32,100,16), new THREE.DodecahedronGeometry(1.3,0), new THREE.IcosahedronGeometry(1.35,1)];
+    let gi = 0;
+    const mat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.25, metalness: 0.55 });
+    const mesh = new THREE.Mesh(geos[0], mat); scene.add(mesh);
+    (function loop(){ requestAnimationFrame(loop); mesh.rotation.y += 0.01; mesh.rotation.x += 0.004; renderer.render(scene, camera); })();
+    document.getElementById("btnSpin3D").onclick = () => { gi = (gi + 1) % geos.length; mesh.geometry = geos[gi]; };
+
+    function beep(freq=660, dur=0.16){ try{ const c=new(AudioContext||webkitAudioContext)(),o=c.createOscillator(),g=c.createGain(); o.frequency.value=freq; g.gain.value=0.1; o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime+dur);}catch{} }
+    function speak(text, lang="en-US", rate=0.95){ if(!("speechSynthesis" in window)){beep(540);return;} speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang=lang; u.rate=rate; speechSynthesis.speak(u); }
+
+    document.querySelectorAll("header .tabs button").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll("header .tabs button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      };
+    });
+
+    const TOPICS = ["الألوان","الأرقام","الحيوانات","الطبيعة","الطعام","العائلة","الأفعال","الاتجاهات","المشاعر","جمل يومية"];
+    const PHRASES = {
+      "en-US":["Red","One Two Three","Lion","Sun Tree","Apple","Family","Run Jump","Left Right","Happy","Good Morning"],
+      "ar-SA":["أحمر","واحد اثنان ثلاثة","أسد","شمس شجرة","تفاحة","العائلة","يركض يقفز","يمين يسار","سعيد","صباح الخير"],
+      "es-ES":["Rojo","Uno Dos Tres","León","Sol Árbol","Manzana","Familia","Correr","Izquierda","Feliz","Buenos días"],
+      "de-DE":["Rot","Eins Zwei Drei","Löwe","Sonne Baum","Apfel","Familie","Laufen","Links Rechts","Glücklich","Guten Morgen"],
+      "ja-JP":["あか","いち に さん","ライオン","たいよう","りんご","かぞく","はしる","ひだり","うれしい","おはよう"],
+      "nl-NL":["Rood","Eén Twee Drie","Leeuw","Zon Boom","Appel","Familie","Rennen","Links Rechts","Blij","Goedemorgen"],
+      "fr-FR":["Rouge","Un Deux Trois","Lion","Soleil","Pomme","Famille","Courir","Gauche","Heureux","Bonjour"],
+      "tr-TR":["Kırmızı","Bir İki Üç","Aslan","Güneş","Elma","Aile","Koşmak","Sol Sağ","Mutlu","Günaydın"],
+      "ko-KR":["빨강","하나 둘 셋","사자","태양","사과","가족","달리기","왼쪽","행복한","안녕하세요"],
+      "zh-CN":["红色","一 二 三","狮子","太阳","苹果","家人","跑","左右","开心","早上好"]
+    };
+    let curLang="en-US", curCourse=0;
+    function renderCourses(){
+      curLang = document.getElementById("langSelect").value;
+      if(!progress[curLang]) progress[curLang]=new Set();
+      const set=progress[curLang], pct=Math.round((set.size/10)*100);
+      document.getElementById("langPct").textContent=pct+"%";
+      document.getElementById("langBar").style.width=pct+"%";
+      const grid=document.getElementById("coursesGrid"); grid.innerHTML="";
+      TOPICS.forEach((t,i)=>{
+        const d=document.createElement("div");
+        d.className="course"+(set.has(i)?" done":"");
+        d.innerHTML=`<strong>${i+1}. ${t}</strong><span style="font-size:12px;color:#7dd3fc;">${PHRASES[curLang][i]}</span>`;
+        d.onclick=()=>{ curCourse=i; set.add(i); score+=15; saveState(); speak(PHRASES[curLang][i],curLang,0.92); document.getElementById("cardWord").textContent=PHRASES[curLang][i]; renderCourses(); };
+        grid.appendChild(d);
+      });
+    }
+    document.getElementById("langSelect").onchange=renderCourses;
+    document.getElementById("btnSpeakCurrent").onclick=()=>speak(PHRASES[curLang][curCourse],curLang,0.92);
+    document.getElementById("btnSlowCurrent").onclick=()=>speak(PHRASES[curLang][curCourse],curLang,0.58);
+
+    let qaAns="";
+    function genQA(){
+      const n=Math.floor(Math.random()*6)+3; qaAns=String(n+2);
+      document.getElementById("qaPrompt").textContent=`أكمل النمط: ${n-2}, ${n-1}, ${n}, ${n+1}, ؟`;
+      document.getElementById("qaSub").textContent="IQ + منطق";
+      const opts=[qaAns,String(n+3),String(n),String(n-1)].sort(()=>Math.random()-0.5);
+      const el=document.getElementById("qaOpts"); el.innerHTML="";
+      opts.forEach(o=>{
+        const b=document.createElement("button"); b.className="opt"; b.textContent=o;
+        b.onclick=()=>{ if(o===qaAns){b.classList.add("ok");score+=10;iq=Math.min(150,iq+1);beep(780);}else{b.classList.add("no");iq=Math.max(80,iq-1);beep(220);} saveState(); };
+        el.appendChild(b);
+      });
+    }
+    document.getElementById("btnNextQA").onclick=genQA;
+    document.getElementById("btnSpeakQA").onclick=()=>speak(document.getElementById("qaPrompt").textContent,"ar-SA",1.0);
+
+    let scope=null, studyText="";
+    document.getElementById("btnScopeFull").onclick=()=>{ scope="full"; document.getElementById("lastWordArea").style.display="none"; prepLesson(); };
+    document.getElementById("btnScopePart").onclick=()=>{ scope="part"; document.getElementById("lastWordArea").style.display="flex"; };
+    document.getElementById("btnConfirmWord").onclick=()=>{ const w=document.getElementById("lastWordInput").value.trim(); if(!w)return alert("اكتب آخر كلمة للسطر"); prepLesson(w); };
+    function prepLesson(last=""){
+      const raw=(document.getElementById("topicText").value||document.getElementById("topicName").value||"الماء ضروري للحياة").trim();
+      if(scope==="part"&&last){ const i=raw.indexOf(last); studyText=i>=0?raw.slice(0,i+last.length):raw; } else studyText=raw;
+      document.getElementById("lessonContent").textContent=studyText;
+      document.getElementById("lessonBox").style.display="flex";
+    }
+    document.getElementById("btnSpeakLesson").onclick=()=>speak(studyText,"ar-SA",0.95);
+    let tid=null, rec=null;
+    document.getElementById("btnStartQuiz").onclick=()=>{
+      document.getElementById("quizBox").style.display="flex";
+      let s=60; document.getElementById("timerVal").textContent=s+"s";
+      clearInterval(tid); tid=setInterval(()=>{ s--; document.getElementById("timerVal").textContent=s+"s"; if(s<=0){clearInterval(tid);stopR();} },1000);
+      startR();
+    };
+    function startR(){
+      const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+      if(!SR){ document.getElementById("heardText").textContent="المايك غير مدعوم هنا."; return; }
+      rec=new SR(); rec.lang="ar-IQ";
+      rec.onresult=e=>{
+        const sp=e.results[0][0].transcript.trim();
+        document.getElementById("heardText").textContent="سمعتك: "+sp;
+        const kw=studyText.split(/\s+/).filter(x=>x.length>2);
+        const ok=kw.filter(k=>sp.includes(k)).length >= Math.max(1,Math.floor(kw.length*0.35));
+        document.getElementById("statusBox").textContent=ok?"صح! ممتاز":"غلط! أعد المحاولة";
+        speak(ok?"صح":"غلط","ar-SA",1.0);
+        if(ok){score+=25;saveState();}
+      };
+      rec.start();
+    }
+    function stopR(){ try{rec&&rec.stop();}catch{} }
+    document.getElementById("btnStopTest").onclick=()=>{clearInterval(tid);stopR();};
+    document.getElementById("btnMicTest").onclick=startR;
+
+    saveState(); renderCourses(); genQA();
+  </script>
+</body>
+</html>
